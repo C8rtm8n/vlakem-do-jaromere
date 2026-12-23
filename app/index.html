@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vlakem do Jaroměře</title>
+<meta name="claude:search" content="3D vlakový simulátor trati Hradec Králové – Jaroměř. Řídíte elektrickou jednotku z kabiny nebo zvenku, zastavujete ve stanicích a hlídáte rychlost a jízdní řád. Krajina, koleje, budovy a silnice vycházejí z OpenStreetMap, výškopisu Copernicus a snímku Sentinel-2. Train driving simulator, train sim, 3D game in the browser.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--blue:#173a86;--deep:#0c2150;--sky:#7cc4ec;--yel:#ffd23c;--ink:#fff;--red:#e5402f}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#9db8cc;color:var(--ink);font:500 17px/1.4 "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:6px}button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+[hidden]{display:none!important}
+#menu{position:fixed;inset:0;display:flex;align-items:stretch}
+#menu>div{background:var(--blue);width:min(440px,100%);padding:clamp(18px,4vh,44px) clamp(18px,4vw,40px);overflow:auto;display:flex;flex-direction:column;gap:clamp(12px,2.2vh,22px)}
+h1{font-size:clamp(34px,6vh,50px);line-height:1.02;font-weight:700;margin:0;text-wrap:balance}
+p{margin:0}.lead{font-size:18px;color:#dbe6fa}
+fieldset{border:0;padding:0;margin:0}legend{padding:0 0 6px;font-weight:600}
+.seg{display:flex;gap:2px;background:var(--deep);border-radius:8px;padding:3px;flex-wrap:wrap}.seg button{flex:1 1 auto;background:none;padding:6px 10px}.seg button[aria-pressed=true]{background:#fff;color:var(--deep);font-weight:700}
+#go{background:var(--yel);color:#1a1500;font-weight:700;font-size:22px;min-height:58px}#go:disabled{background:#5570ae;color:#fff;cursor:default}
+#bar{height:6px;background:var(--deep);border-radius:3px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--yel)}
+.small{font-size:14px;color:#c9d7f2}.small a{color:#fff}
+kbd{font:600 15px/1 inherit;font-family:inherit;background:var(--deep);border-radius:4px;padding:3px 7px;display:inline-block;min-width:26px;text-align:center}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:15px;align-items:center}
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{position:absolute;top:0;left:0;right:0;background:var(--blue);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;padding:8px 16px 6px;align-items:baseline}
+#nx{font-size:24px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nx small{font-size:15px;font-weight:500;color:#cfe0fb;margin-right:8px}
+#tm{font-variant-numeric:tabular-nums;font-size:18px;white-space:nowrap}#tm b{font-size:24px}
+#line{grid-column:1/-1;position:relative;height:16px;margin:2px 6px 0}#line::before{content:"";position:absolute;left:0;right:0;top:6px;height:3px;background:#5f80c4}#line i{position:absolute;top:2px;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:var(--blue);border:3px solid #fff}#line b{position:absolute;top:0;width:22px;height:14px;margin-left:-11px;border-radius:4px;background:var(--yel)}
+#msg{position:absolute;top:92px;left:50%;transform:translateX(-50%);background:#fff;color:var(--deep);font-size:20px;font-weight:600;padding:9px 18px;border-radius:6px;max-width:min(560px,92vw);text-align:center;opacity:0;transition:opacity .25s}#msg.on{opacity:1}#msg.bad{background:var(--red);color:#fff}
+#map{position:absolute;right:14px;top:92px;width:170px;height:170px;border-radius:8px;border:3px solid #fff}
+#desk{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:stretch;gap:0;background:#1b2027;border-radius:12px 12px 0 0;padding:10px 14px;pointer-events:auto;max-width:100%}
+#dial{width:168px;height:150px;display:block}
+.col{display:flex;flex-direction:column;gap:6px;justify-content:center;padding:0 8px}.col button{background:#333b46;padding:4px 12px;white-space:nowrap;font-size:16px;text-align:left}.col button:active{background:#4a5564}.col button[aria-pressed=true]{background:var(--yel);color:#1a1500}
+#lev{width:74px;height:150px;position:relative;touch-action:none;cursor:ns-resize;margin:0 8px}#lev::before{content:"";position:absolute;left:33px;top:6px;bottom:6px;width:8px;border-radius:4px;background:linear-gradient(#49b06a 49%,#cdd3da 49% 51%,#d9702f 51%)}#lev b{position:absolute;left:10px;width:54px;height:24px;margin-top:-12px;background:#e9edf1;border-radius:5px;box-shadow:0 3px 0 #8e98a3}#lev span{position:absolute;left:0;width:100%;text-align:center;font-size:14px;bottom:-4px}
+#brk{background:var(--red)!important;font-weight:700}
+#info{display:flex;flex-direction:column;justify-content:center;font-size:15px;line-height:1.3;color:#b9c4d2;min-width:118px;padding-left:6px}#info b{display:block;color:#fff;font-size:21px;line-height:1.15;font-variant-numeric:tabular-nums}
+#end{position:fixed;inset:0;background:#0c2150e0;display:grid;place-items:center;overflow:auto;padding:16px}#end>div{background:var(--blue);padding:28px 30px;border-radius:10px;width:min(620px,100%)}#end h2{margin:0 0 4px;font-size:36px;line-height:1.05}table{border-collapse:collapse;width:100%;margin:14px 0;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:6px 4px;border-top:1px solid #4364ad;font-weight:500}th{color:#cfe0fb;border:0}td:first-child,th:first-child{text-align:left}#end button{background:var(--yel);color:#1a1500;font-weight:700;padding:8px 20px}
+#att{position:absolute;left:8px;bottom:6px;font-size:13px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:auto}#att a{color:#fff}
+@media(min-width:900px){.cab #desk{left:auto;right:0;transform:none;border-radius:12px 0 0 0}.cab #dial,.cab #info{display:none}}
+@media(max-width:900px){#att{bottom:auto;top:112px}}
+@media(max-width:760px){#top{grid-template-columns:minmax(0,1fr)}#tm{grid-row:2}#nx small{display:none}#map{top:112px;width:104px;height:104px}#info{display:none}#desk{padding:8px 6px;width:100%;justify-content:space-between;border-radius:0}#dial{width:122px;height:120px}#lev{height:132px;margin:0 2px;flex:none}.col{padding:0 3px;flex:1 1 0}.col button{padding:4px 7px;font-size:14.5px}.col button u{display:none}#nx{font-size:20px}#tm b{font-size:20px}#tm{font-size:15px}#msg{font-size:17px;top:226px;width:88vw}}
+.col button{display:flex;justify-content:space-between;align-items:center}.col button u{text-decoration:none;opacity:.6;margin-left:8px}
+@media(max-height:520px){#map{display:none}#dial{height:104px;width:120px}#lev{height:104px}.col{gap:3px}.col button{min-height:34px}}
+@media(prefers-reduced-motion:reduce){#msg{transition:none}}
+</style></head><body>
+<canvas id="c" aria-label="3D pohled na trať"></canvas>
+<div id="menu"><div>
+ <h1>Vlakem do Jaroměře</h1>
+ <p class="lead">Osobní vlak, sedm zastavení, 17 km podél Labe. Krajina je postavená z otevřených map.</p>
+ <fieldset><legend>Směr</legend><div class="seg" id="mDir"><button data-v="1" aria-pressed="true">Hradec Králové → Jaroměř</button><button data-v="-1">Jaroměř → Hradec Králové</button></div></fieldset>
+ <fieldset><legend>Světlo a počasí</legend><div class="seg" id="mSky"><button data-v="den" aria-pressed="true">Den</button><button data-v="vecer">Podvečer</button><button data-v="mlha">Mlhavé ráno</button></div></fieldset>
+ <fieldset><legend>Kdo řídí</legend><div class="seg" id="mAuto"><button data-v="0" aria-pressed="true">Já</button><button data-v="1">Automat, jen se vezu</button></div></fieldset>
+ <fieldset><legend>Grafika</legend><div class="seg" id="mQ"><button data-v="lo">Úsporná</button><button data-v="hi" aria-pressed="true">Plná</button></div></fieldset>
+ <button id="go" disabled>Načítám krajinu…</button><div id="bar"><i></i></div>
+ <div class="keys"><span><kbd>W</kbd> <kbd>S</kbd></span><span>páka: přidat / brzdit (též ↑ ↓)</span><kbd>D</kbd><span>dveře otevřít / zavřít</span><kbd>C</kbd><span>pohled: kabina, zvenku, u trati, okno, letmo</span><span><kbd>H</kbd> <kbd>A</kbd></span><span>houkačka, automat</span><kbd>Mezerník</kbd><span>rychlobrzda</span><kbd>P</kbd><span>pauza; tažením myši se rozhlížíte</span></div>
+ <p class="small">Data: © <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a> a <a href="https://overturemaps.org">Overture Maps</a> (ODbL), Copernicus DEM a Sentinel-2 (ESA/EU), ESA WorldCover 2021. Jízdní řád, návěstidla a staniční rychlosti jsou odhad pro hru, ne skutečný provoz.</p>
+</div></div>
+<div id="hud" hidden>
+ <div id="top"><div id="nx"></div><div id="tm"></div><div id="line"></div></div>
+ <canvas id="map" width="340" height="340"></canvas><div id="msg" role="status"></div>
+ <div id="att">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture, Copernicus, ESA</div>
+ <div id="desk">
+  <canvas id="dial" width="336" height="300"></canvas>
+  <div id="lev" role="slider" tabindex="0" aria-label="Jízdní a brzdová páka" aria-valuemin="-100" aria-valuemax="100"><b></b><span></span></div>
+  <div class="col"><button id="bDoor">Dveře <u>D</u></button><button id="bHorn">Houkat <u>H</u></button><button id="brk">Rychlobrzda</button></div>
+  <div class="col"><button id="bCam">Pohled <u>C</u></button><button id="bAuto">Automat <u>A</u></button><button id="bPause">Pauza <u>P</u></button></div>
+  <div id="info"></div>
+ </div>
+</div>
+<div id="end" hidden><div><h2></h2><p class="lead"></p><table></table><button id="again">Jet znovu</button></div></div>
+<script type="module" src="./main.js"></script>
+</body></html>
